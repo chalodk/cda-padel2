@@ -4,8 +4,18 @@ import { AuthProvider, useAuth } from '@/lib/auth';
 import { AdminLogin } from '@/components/AdminLogin';
 import { AdminDashboard } from '@/components/AdminDashboard';
 import { PublicView } from '@/components/PublicView';
+import { CampeonatoEmbed } from '@/components/CampeonatoEmbed';
+import { JpMoraPagosEmbed } from '@/components/JpMoraPagosEmbed';
 
 type Route = 'public' | 'admin';
+
+function isCampeonatoPath(pathname = window.location.pathname): boolean {
+  return pathname.replace(/\/+$/, '') === '/campeonato';
+}
+
+function isJpMoraPagosPath(pathname = window.location.pathname): boolean {
+  return pathname.replace(/\/+$/, '') === '/jpmora2';
+}
 
 function getRouteFromHash(): Route {
   return window.location.hash === '#/admin' ? 'admin' : 'public';
@@ -85,6 +95,22 @@ function AppContent() {
 }
 
 export default function App() {
+  const [pathname, setPathname] = useState(window.location.pathname);
+
+  useEffect(() => {
+    const onPop = () => setPathname(window.location.pathname);
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  if (isCampeonatoPath(pathname)) {
+    return <CampeonatoEmbed />;
+  }
+
+  if (isJpMoraPagosPath(pathname)) {
+    return <JpMoraPagosEmbed />;
+  }
+
   return (
     <AuthProvider>
       <AppContent />
