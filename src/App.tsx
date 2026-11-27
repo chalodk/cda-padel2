@@ -1,11 +1,14 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, lazy, Suspense } from 'react';
 import { Trophy, Settings } from 'lucide-react';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { AdminLogin } from '@/components/AdminLogin';
 import { AdminDashboard } from '@/components/AdminDashboard';
 import { PublicView } from '@/components/PublicView';
 import { CampeonatoEmbed } from '@/components/CampeonatoEmbed';
-import { JpMoraPagosEmbed } from '@/components/JpMoraPagosEmbed';
+
+const JpMoraPagosEmbed = lazy(() =>
+  import('@/components/JpMoraPagosEmbed').then((m) => ({ default: m.JpMoraPagosEmbed }))
+);
 
 type Route = 'public' | 'admin';
 
@@ -15,6 +18,25 @@ function isCampeonatoPath(pathname = window.location.pathname): boolean {
 
 function isJpMoraPagosPath(pathname = window.location.pathname): boolean {
   return pathname.replace(/\/+$/, '') === '/jpmora2';
+}
+
+function AuthSpinner() {
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-ink-50">
+      <div className="w-8 h-8 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
+    </div>
+  );
+}
+
+function JpMoraGate() {
+  const { user, loading } = useAuth();
+  if (loading) return <AuthSpinner />;
+  if (!user) return <AdminLogin />;
+  return (
+    <Suspense fallback={<AuthSpinner />}>
+      <JpMoraPagosEmbed />
+    </Suspense>
+  );
 }
 
 function getRouteFromHash(): Route {
@@ -36,13 +58,7 @@ function AppContent() {
     setRoute(r);
   };
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-ink-50">
-        <div className="w-8 h-8 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
-      </div>
-    );
-  }
+  if (loading) return <AuthSpinner />;
 
   if (route === 'admin') {
     if (!user) return <AdminLogin />;
@@ -108,7 +124,11 @@ export default function App() {
   }
 
   if (isJpMoraPagosPath(pathname)) {
-    return <JpMoraPagosEmbed />;
+    return (
+      <AuthProvider>
+        <JpMoraGate />
+      </AuthProvider>
+    );
   }
 
   return (
